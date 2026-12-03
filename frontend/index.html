@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="AI Study Assistant - Smart Notes, PDF Upload, Word Explainer, Practice Quizzes, and PDF Export.">
+    <title>AI Study Assistant | Smart Notes & Practice Quizzes</title>
+
+    <!-- Google Fonts: Outfit & Inter for modern typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap"
+        rel="stylesheet">
+
+    <!-- FontAwesome Icons for visual enhancement -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Marked.js CDN for client-side Markdown rendering -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    <!-- jsPDF CDN for client-side PDF export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+
+    <!-- Custom CSS Styles -->
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- Ambient background glows -->
+    <div class="bg-blur ambient-1"></div>
+    <div class="bg-blur ambient-2"></div>
+
+    <div class="app-container">
+
+        <!-- Header Section -->
+        <header class="app-header">
+            <div class="header-top-row">
+                <div class="logo-container">
+                    <i class="fa-solid fa-brain logo-icon"></i>
+                    <h1>AI Study Assistant</h1>
+                </div>
+                <button id="history-toggle-btn" class="btn btn-secondary history-toggle-btn" title="View Saved Notes History">
+                    <i class="fa-solid fa-clock-rotate-left"></i>
+                    <span>History</span>
+                    <span id="history-count-badge" class="history-count-badge hidden">0</span>
+                </button>
+            </div>
+            <p class="subtitle">Transform topics & PDF documents into structured study notes, explore interactive word definitions, and test your knowledge with AI quizzes.</p>
+        </header>
+
+        <!-- Main Card Container -->
+        <main class="main-card">
+
+            <!-- Input Form Section -->
+            <section class="form-section">
+                <form id="notes-form" onsubmit="return false;">
+                    <div class="form-grid">
+
+                        <!-- Topic Input Field with Inline PDF Upload Button -->
+                        <div class="input-group topic-group">
+                            <label for="topic-input">
+                                <i class="fa-solid fa-book-open input-icon"></i> Topic Name or Document
+                            </label>
+
+                            <div class="inline-input-wrapper">
+                                <input type="text" id="topic-input"
+                                    placeholder="e.g. Parallel Processing, Quantum Computing, Photosynthesis..."
+                                    autocomplete="off">
+
+                                <!-- Inline PDF Upload Button -->
+                                <label for="pdf-file-input" class="btn btn-secondary pdf-upload-btn" title="Upload PDF File">
+                                    <i class="fa-solid fa-file-pdf"></i>
+                                    <span>Upload PDF</span>
+                                </label>
+                                <input type="file" id="pdf-file-input" accept=".pdf" hidden>
+                            </div>
+
+                            <!-- Selected PDF Filename Badge -->
+                            <div id="pdf-file-badge" class="pdf-file-badge hidden">
+                                <i class="fa-solid fa-paperclip"></i>
+                                <span id="pdf-filename-text">document.pdf</span>
+                                <button type="button" id="remove-pdf-btn" class="remove-pdf-btn" title="Remove PDF">&times;</button>
+                            </div>
+                        </div>
+
+                        <!-- Note Style Selector -->
+                        <div class="input-group style-group">
+                            <label for="style-select">
+                                <i class="fa-solid fa-layer-group input-icon"></i> Note Style
+                            </label>
+                            <div class="select-wrapper">
+                                <select id="style-select">
+                                    <option value="bullet">Bullet Points</option>
+                                    <option value="cornell">Cornell Method</option>
+                                    <option value="summary">Summary</option>
+                                </select>
+                                <i class="fa-solid fa-chevron-down select-arrow"></i>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" id="generate-btn" class="btn btn-primary">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i>
+                        <span>Generate Notes</span>
+                    </button>
+                </form>
+            </section>
+
+            <!-- Loading Spinner State -->
+            <div id="loading-state" class="loading-state hidden">
+                <div class="spinner-container">
+                    <div class="spinner"></div>
+                    <div class="spinner-glow"></div>
+                </div>
+                <p id="loading-text" class="loading-text">Synthesizing notes & extracting key concepts...</p>
+                <p class="loading-subtext">Powered by Llama 3.3 70B & OpenRouter</p>
+            </div>
+
+            <!-- Error Banner -->
+            <div id="error-banner" class="error-banner hidden">
+                <i class="fa-solid fa-circle-exclamation error-icon"></i>
+                <div class="error-content">
+                    <h4 id="error-title">Error Generating Notes</h4>
+                    <p id="error-message">Something went wrong. Please check your backend connection and API key.</p>
+                </div>
+            </div>
+
+            <!-- Output Notes Section (Two Column Layout) -->
+            <section id="output-section" class="output-section hidden">
+
+                <!-- Output Header Bar -->
+                <div class="output-toolbar">
+                    <div class="output-title">
+                        <i class="fa-solid fa-file-lines"></i>
+                        <h2>Study Notes</h2>
+                        <span id="topic-badge" class="topic-tag">Topic</span>
+                    </div>
+                </div>
+
+                <!-- Two Column Layout Grid -->
+                <div class="output-grid-layout">
+
+                    <!-- Left Column: Generated Notes & Keyword Badges -->
+                    <div class="output-left-column">
+
+                        <!-- Rendered Markdown Output Box -->
+                        <div id="notes-content" class="notes-content-box markdown-body">
+                            <!-- Markdown rendered HTML will be injected here -->
+                        </div>
+
+                        <!-- Keywords List Section -->
+                        <div class="keywords-section">
+                            <div class="keywords-header">
+                                <i class="fa-solid fa-tags"></i>
+                                <h3>Extracted Keywords (<span id="keywords-count">0</span>)</h3>
+                                <span class="keywords-hint">Click a keyword to view explanation in Word Explainer panel</span>
+                            </div>
+                            <div id="keywords-list" class="keywords-list">
+                                <!-- Badges injected dynamically via JS -->
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Right Column: Word Explainer Side Panel -->
+                    <div class="output-right-column">
+                        <div class="word-explainer-card">
+                            <div class="explainer-header">
+                                <div class="explainer-title">
+                                    <i class="fa-solid fa-lightbulb"></i>
+                                    <h3>Word Explainer</h3>
+                                </div>
+                            </div>
+
+                            <!-- Word Explainer Search Input -->
+                            <div class="explainer-search-box">
+                                <form id="explainer-search-form" onsubmit="return false;">
+                                    <div class="explainer-input-wrapper">
+                                        <input type="text" id="explainer-search-input" placeholder="Search word definition..." autocomplete="off">
+                                        <button type="submit" id="explainer-search-btn" class="btn btn-primary explainer-search-btn" title="Search Word Definition" aria-label="Search word definition">
+                                            <i class="fa-solid fa-magnifying-glass"></i>
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <div id="explainer-content" class="explainer-content">
+                                <div class="explainer-placeholder">
+                                    <i class="fa-solid fa-hand-pointer placeholder-icon"></i>
+                                    <p>Click any highlighted keyword in the notes, use the search box above, or click a keyword badge to view its explanation here.</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Notes Action Buttons Bar (Below Notes) -->
+                <div class="notes-actions-bar">
+                    <button id="quiz-btn" class="btn btn-accent">
+                        <i class="fa-solid fa-graduation-cap"></i>
+                        <span>Generate Quiz</span>
+                    </button>
+
+                    <button id="export-pdf-btn" class="btn btn-secondary">
+                        <i class="fa-solid fa-file-arrow-down"></i>
+                        <span>Export as PDF</span>
+                    </button>
+
+                    <button id="copy-btn" class="btn btn-secondary">
+                        <i class="fa-regular fa-copy"></i>
+                        <span>Copy Notes</span>
+                    </button>
+                </div>
+
+            </section>
+
+            <!-- Quiz Container Section (One Question at a time) -->
+            <section id="quiz-section" class="quiz-section hidden">
+                <div class="quiz-header">
+                    <div class="quiz-title">
+                        <i class="fa-solid fa-award"></i>
+                        <h2>AI Knowledge Quiz</h2>
+                    </div>
+                    <span id="quiz-progress-text" class="quiz-subtitle">5 Questions generated directly from your notes</span>
+                </div>
+
+                <div id="quiz-loading" class="quiz-loading hidden">
+                    <div class="spinner-small"></div>
+                    <span>Generating practice quiz questions...</span>
+                </div>
+
+                <div id="quiz-content" class="quiz-content">
+                    <!-- Dynamic Question Stepper injected here -->
+                </div>
+            </section>
+
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>AI Study Assistant &bull; Powered by FastAPI & Llama 3.3 70B (OpenRouter)</p>
+        </footer>
+
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="toast hidden">
+        <i class="fa-solid fa-circle-check"></i>
+        <span id="toast-message">Copied to clipboard!</span>
+    </div>
+
+    <!-- History Sidebar Drawer & Overlay -->
+    <div id="history-overlay" class="history-overlay hidden"></div>
+    <aside id="history-drawer" class="history-drawer hidden">
+        <div class="history-drawer-header">
+            <div class="history-drawer-title">
+                <i class="fa-solid fa-clock-rotate-left"></i>
+                <h2>Notes History</h2>
+            </div>
+            <button id="close-history-btn" class="close-history-btn" title="Close History">&times;</button>
+        </div>
+
+        <div class="history-drawer-toolbar">
+            <span id="history-total-count" class="history-total-count">0 sessions saved</span>
+            <button id="clear-history-btn" class="btn btn-danger-sm" title="Clear all saved history">
+                <i class="fa-solid fa-trash-can"></i>
+                <span>Clear History</span>
+            </button>
+        </div>
+
+        <div id="history-list" class="history-list">
+            <!-- Dynamic History Cards will be injected here -->
+        </div>
+    </aside>
+
+    <!-- Application Script -->
+    <script src="script.js"></script>
+
+</body>
+
+</html>
